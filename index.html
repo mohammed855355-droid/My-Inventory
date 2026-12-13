@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inventory">
+<meta name="theme-color" content="#f2f4f7">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>My Inventory</title>
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--ink:#101828;--mute:#667085;--line:#e4e7ec;--brand:#0f6b4f;--soft:#e7f4ef;--warn:#b54708;--warnbg:#fef0c7;--bad:#b42318;--badbg:#fee4e2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;max-width:1000px;margin:auto;padding:16px 16px 4px;padding-top:calc(16px + env(safe-area-inset-top))}
+header h1{margin:0;font-size:28px;letter-spacing:-.5px}
+header a{font-size:14px;font-weight:600;color:var(--brand);text-decoration:none;background:var(--soft);padding:9px 14px;border-radius:20px}
+main{max-width:1000px;margin:auto;padding:10px 16px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav a{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;text-decoration:none;color:var(--mute);padding:6px;border-radius:14px}
+nav a.on{color:var(--brand);background:var(--soft)}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.box{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
+h2{font-size:17px;margin:0 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
+.card span{display:block;color:var(--mute);font-size:13px}.card b{font-size:21px}
+.card.hero{grid-column:1/-1;background:linear-gradient(135deg,#0f6b4f,#0a4434);color:#fff}.card.hero span{color:#c6e7db}.card.hero b{font-size:32px}
+input,select,button{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:48px}
+button{background:var(--brand);color:#fff;border:0;font-weight:600;cursor:pointer;align-self:end}
+button:active,.tile:active{transform:scale(.96)}
+label{font-size:13px;color:var(--mute);font-weight:600}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}label input,label select{margin-top:5px}
+.step{margin-bottom:12px}
+#q{border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.08);border:0;margin-bottom:10px}
+.ac{position:relative}.ac label{display:block}
+.list{position:absolute;left:0;right:0;top:100%;z-index:4;list-style:none;margin:4px 0 0;padding:4px;max-height:250px;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(16,24,40,.18)}
+.list[hidden]{display:none}.list li{padding:13px 12px;border-radius:10px;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.list li:hover,.list li:active,.list li.on{background:var(--soft);color:var(--brand)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}#count{margin:0 2px 8px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;background:var(--card);color:var(--ink);border-radius:20px;padding:16px 10px;min-height:0;font-weight:400;box-shadow:0 1px 3px rgba(16,24,40,.1);align-self:stretch;transition:transform .12s}
+.tile[hidden],p[hidden]{display:none}
+.tile.go{animation:pop .35s cubic-bezier(.2,.9,.3,1.3) backwards}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.85)}}
+.icon{width:72px;height:72px;border-radius:22px;display:grid;place-items:center;font-size:30px;font-weight:800;color:#fff}
+.tile b{font-size:16px;line-height:1.25;overflow-wrap:anywhere}.tile .sub{font-size:13px;color:var(--mute)}
+.badge{font-size:12px;font-weight:700;background:var(--soft);color:var(--brand);border-radius:20px;padding:4px 10px}
+.tile.low .badge{background:var(--warnbg);color:var(--warn)}.tile.none .badge{background:var(--badbg);color:var(--bad)}.tile.none .icon{filter:grayscale(1);opacity:.45}
+dialog{border:0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:520px;margin:auto auto 0;border-radius:24px 24px 0 0;max-height:90vh;color:var(--ink)}
+dialog[open]{animation:up .28s ease-out}@keyframes up{from{transform:translateY(100%)}}
+dialog::backdrop{background:rgba(16,24,40,.45)}dialog h2{font-size:21px;margin-bottom:2px}dialog p{margin:0 0 14px;color:var(--mute);font-size:14px}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 14px}dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:600}
+.close{background:#f2f4f7;color:var(--ink);margin-top:8px}.close.danger{background:var(--badbg);color:var(--bad)}form[hidden]{display:none}
+details{margin-bottom:4px}summary{cursor:pointer;font-weight:600;color:var(--brand);padding:10px 0}details form{padding-bottom:6px}
+.check{grid-column:1/-1;display:flex;gap:10px;align-items:center}label.check input{width:22px;min-height:22px;margin:0;flex:none}
+.note{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:600}.msg{background:var(--soft);color:var(--brand)}.err{background:var(--badbg);color:var(--bad)}.warn{background:var(--warnbg);color:var(--warn)}
+.entry{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.entry div{flex:1;min-width:0}.entry small{display:block;color:var(--mute)}
+.tag{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--soft);color:var(--brand)}.tag.in{background:#eff4ff;color:#1d4ed8}
+button.x{width:auto;min-height:36px;padding:6px 10px;background:var(--badbg);color:var(--bad);font-size:13px;align-self:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+input,select{font-size:16px}
+header button{width:auto;min-height:0;font-size:14px;background:var(--soft);color:var(--brand);border-radius:20px;padding:9px 14px}
+.grid{margin-bottom:12px}.stack>*{margin-bottom:10px}.hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+.note button{margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><button type="button" id="excel">Excel report</button></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<script>
+const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+// every typed word must start a word of the name: "p" finds Pioneer, "play" finds Car Auto Play
+const starts=(name,typed)=>{
+  const parts=name.toLowerCase().split(/[\s-]+/);
+  return typed.toLowerCase().split(/\s+/).filter(Boolean).every(w=>parts.some(p=>p.startsWith(w)));
+};
+function suggest(input,options,picked){
+  const list=document.createElement('ul');list.className='list';list.hidden=true;
+  input.closest('.ac').append(list);
+  const close=()=>list.hidden=true;
+  function open(){
+    const typed=input.value,all=[...new Set(options())].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+    // a box that already holds a saved name shows the whole list, so it is easy to change
+    const first=n=>n.toLowerCase().startsWith(typed.trim().toLowerCase())?0:1;
+    const found=all.some(n=>same(n,typed))?all:all.filter(n=>starts(n,typed)).sort((a,b)=>first(a)-first(b));
+    list.replaceChildren(...found.map(name=>{
+      const li=document.createElement('li');li.textContent=name;
+      li.className=same(name,typed)?'on':'';
+      li.onclick=()=>{input.value=name;close();picked(name);};
+      return li;
+    }));
+    list.hidden=!found.length;
+  }
+  list.onmousedown=e=>e.preventDefault();   // keep the box focused while tapping the list
+  input.addEventListener('focus',open);input.addEventListener('click',open);
+  input.addEventListener('input',open);input.addEventListener('blur',close);
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Escape')close();
+    if(e.key==='Enter'&&!list.hidden&&input.value){e.preventDefault();list.firstChild.click();}
+  });
+}
+</script>
+<script>"use strict";
+const KEY='hw-inventory-v1', PREV=KEY+'-previous', BACKED=KEY+'-backup-date';
+const TYPES=["Audio System","Car Auto Play","LED Lights"], OTHER="No category";
+const $=(s,root=document)=>root.querySelector(s);
+const e=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>(v<0?'-':'')+'₹'+Math.abs(v).toLocaleString('en-IN',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const round=v=>Math.round(v*100)/100;
+const empty=()=>({app:'my-inventory',version:1,next:1,products:[],moves:[]});
+
+// ---------- rules ----------
+// Oldest stock is sold first. Throws if a sale needs more stock than existed on that date.
+function replay(moves){
+  const lots=[],costs={};
+  const order=[...moves].sort((a,b)=>a.day.localeCompare(b.day)||(a.kind!=='buy')-(b.kind!=='buy')||a.id-b.id);
+  for(const m of order){
+    if(m.kind==='buy'){lots.push([m.qty,m.price]);continue;}
+    let need=m.qty,cost=0;
+    while(need){
+      if(!lots.length)throw new Error('Not enough stock on that date for this sale.');
+      const take=Math.min(need,lots[0][0]);
+      cost+=take*lots[0][1];lots[0][0]-=take;need-=take;
+      if(!lots[0][0])lots.shift();
+    }
+    costs[m.id]=cost;
+  }
+  return {costs,lots};
+}
+function load(state){
+  const byId=new Map(state.products.map(p=>[p.id,[]]));
+  state.moves.forEach(m=>byId.get(m.pid).push(m));
+  const history=[],products=[];
+  const abc=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
+  [...state.products].sort((a,b)=>abc(a.brand,b.brand)||abc(a.model,b.model)).forEach(p=>{
+    const moves=byId.get(p.id),{costs,lots}=replay(moves),name=p.brand+' '+p.model,type=p.type||OTHER;
+    const buys=moves.filter(m=>m.kind==='buy'),sales=moves.filter(m=>m.kind==='sell');
+    const prices=new Map();
+    [...buys].sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id).forEach(m=>prices.set(m.price,(prices.get(m.price)||0)+m.qty));
+    let profit=0,last=null;
+    [...moves].sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id).forEach(m=>{
+      const amount=round(m.qty*m.price),gain=m.kind==='sell'?round(amount-costs[m.id]):null;
+      if(gain!==null){profit+=gain;last=m.price;}
+      history.push({...m,name,type,amount,profit:gain});
+    });
+    const sum=(list,f)=>list.reduce((t,x)=>t+f(x),0);
+    products.push({id:p.id,brand:p.brand,type,model:p.model,name,low:p.low,hidden:p.hidden,prices:[...prices],
+      bought:sum(buys,m=>m.qty),total:round(sum(buys,m=>m.qty*m.price)),sold:sum(sales,m=>m.qty),
+      left:sum(lots,l=>l[0]),stockValue:round(sum(lots,l=>l[0]*l[1])),last,profit:round(profit)});
+  });
+  history.sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id);
+  return {products,history};
+}
+function months(history){
+  const out={};
+  for(const m of history){
+    const r=out[m.day.slice(0,7)]??={inQty:0,inAmt:0,outQty:0,outAmt:0,profit:0};
+    if(m.kind==='buy'){r.inQty+=m.qty;r.inAmt+=m.amount;}
+    else{r.outQty+=m.qty;r.outAmt+=m.amount;r.profit+=m.profit;}
+  }
+  return out;
+}
+function number(text,label,whole){
+  const s=String(text).replace(/,/g,'').trim(),v=Number(s);
+  if(!s||!Number.isFinite(v))throw new Error(`Enter a number for ${label}.`);
+  if(v<0||v>1e9)throw new Error(`${label} is not a valid amount.`);
+  if(whole&&!Number.isInteger(v))throw new Error(`${label} must be a whole number.`);
+  return v;
+}
+const isDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(new Date(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().startsWith(d);
+const day=d=>{if(!isDay(d))throw new Error('Choose a valid date.');return d;};
+const tidy=s=>String(s||'').split(/\s+/).filter(Boolean).join(' ');
+const stripBrand=(model,brand)=>model.toLowerCase().startsWith(brand.toLowerCase()+' ')?model.slice(brand.length+1):model;
+const spelling=(text,names)=>names.find(n=>n&&n.toLowerCase()===text.toLowerCase())||text;
+const product=(s,id)=>{const p=s.products.find(p=>p.id===+id);if(!p)throw new Error('Choose a product.');return p;};
+const movesOf=(s,id)=>s.moves.filter(m=>m.pid===id);
+function addMove(s,pid,kind,d,qty,price){
+  if(qty<1)throw new Error('Quantity must be at least 1.');
+  s.moves.push({id:s.next++,pid,kind,day:d,qty,price});
+}
+
+const actions={
+  buy(s,f){
+    const price=number(f.price,'dealer price'),qty=number(f.qty,'quantity',true),d=day(f.day);
+    let brand=tidy(f.brand),model=stripBrand(tidy(f.model),brand),type=tidy(f.type);
+    if(type===OTHER)type='';
+    if(!brand||!type||!model)throw new Error('Enter the brand, category and model number.');
+    brand=spelling(brand,s.products.map(p=>p.brand));
+    type=spelling(type,TYPES.concat(s.products.map(p=>p.type)));
+    let p=s.products.find(p=>p.brand===brand&&p.model.toLowerCase()===model.toLowerCase());
+    if(!p){p={id:s.next++,brand,type,model,low:2,hidden:false};s.products.push(p);}
+    p.type=type;p.hidden=false;
+    addMove(s,p.id,'buy',d,qty,price);
+    return 'Purchase saved.';
+  },
+  sell(s,f){
+    const p=product(s,f.pid);
+    addMove(s,p.id,'sell',day(f.day),number(f.qty,'quantity',true),number(f.price,'selling price'));
+    replay(movesOf(s,p.id));
+    return 'Sale saved. Stock reduced.';
+  },
+  deleteEntry(s,f){
+    const m=s.moves.find(m=>m.id===+f.id);
+    if(!m)throw new Error('Entry already deleted.');
+    s.moves=s.moves.filter(x=>x!==m);
+    try{replay(movesOf(s,m.pid));}catch{throw new Error('Delete the sale first: it used stock from this purchase.');}
+    if(!movesOf(s,m.pid).length)s.products=s.products.filter(p=>p.id!==m.pid);
+    return 'Entry deleted.';
+  },
+  hide(s,f){
+    const p=product(s,f.pid);
+    if(replay(movesOf(s,p.id)).lots.length)throw new Error('This model still has stock, so it stays in the list.');
+    p.hidden=true;
+    return 'Removed from the list. Its sales and profit are kept.';
+  },
+  remove(s,f){
+    const p=product(s,f.pid);
+    s.moves=s.moves.filter(m=>m.pid!==p.id);s.products=s.products.filter(x=>x!==p);
+    return 'Product and all its entries deleted.';
+  },
+  edit(s,f){
+    const me=product(s,f.pid),low=number(f.low,'alert level',true);
+    let brand=tidy(f.brand),type=tidy(f.type),model=stripBrand(tidy(f.model),brand);
+    if(type===OTHER)type='';
+    if(!brand||!model)throw new Error('Brand and model number cannot be empty.');
+    const oldBrand=me.brand,oldType=me.type,touched=new Set([me]);
+    const targets=(key,value)=>s.products.filter(p=>p===me||(f.all&&value&&p[key]===value));
+    const others=(key,changing)=>s.products.filter(p=>!changing.includes(p)).map(p=>p[key]);
+    if(brand!==oldBrand){
+      const changing=targets('brand',oldBrand);
+      brand=spelling(brand,others('brand',changing));
+      changing.forEach(p=>{p.brand=brand;touched.add(p);});
+    }
+    if(type&&type!==oldType){
+      const changing=targets('type',oldType);
+      type=spelling(type,others('type',changing).concat(TYPES));
+      changing.forEach(p=>p.type=type);
+    }else me.type=type;
+    me.model=model;me.low=low;
+    let combined=0;
+    for(const p of touched){
+      if(!s.products.includes(p))continue;
+      for(const o of [...s.products]){
+        if(o!==p&&o.brand.toLowerCase()===p.brand.toLowerCase()&&o.model.toLowerCase()===p.model.toLowerCase()){
+          s.moves.forEach(m=>{if(m.pid===o.id)m.pid=p.id;});
+          p.hidden=p.hidden&&o.hidden;
+          s.products=s.products.filter(x=>x!==o);combined++;
+        }
+      }
+    }
+    return combined?'Saved. Entries with the same brand and model were combined.':'Saved.';
+  }
+};
+
+// ---------- storage: a change is kept only if it is valid and really written ----------
+// Returns clean data, or throws. Used for both the saved data and a restored backup.
+function check(data){
+  const bad=()=>{throw new Error('This is not a valid inventory backup.');};
+  if(!data||data.app!=='my-inventory'||data.version!==1||!Array.isArray(data.products)||!Array.isArray(data.moves))bad();
+  const ids=new Set(),pids=new Set();let max=0;
+  const id=v=>{if(!Number.isSafeInteger(v)||v<1||ids.has(v))bad();ids.add(v);max=Math.max(max,v);return v;};
+  const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1e9;
+  const products=data.products.map(p=>{
+    if(!p||typeof p.brand!=='string'||typeof p.model!=='string'||!p.brand||!p.model||typeof p.type!=='string'||!num(p.low))bad();
+    const clean={id:id(p.id),brand:p.brand,type:p.type,model:p.model,low:p.low,hidden:!!p.hidden};
+    pids.add(clean.id);return clean;
+  });
+  const moves=data.moves.map(m=>{
+    if(!m||!pids.has(m.pid)||(m.kind!=='buy'&&m.kind!=='sell')||!isDay(m.day)||!Number.isInteger(m.qty)||m.qty<1||m.qty>1e9||!num(m.price))bad();
+    return {id:id(m.id),pid:m.pid,kind:m.kind,day:m.day,qty:m.qty,price:m.price};
+  });
+  const clean={app:'my-inventory',version:1,next:Math.max(max+1,Number.isSafeInteger(data.next)?data.next:1),products,moves};
+  load(clean);   // every sale must have had stock
+  return clean;
+}
+let state=empty(),broken=false;
+function readSaved(){
+  try{
+    const text=localStorage.getItem(KEY);
+    state=text?check(JSON.parse(text)):empty();broken=false;
+  }catch{broken=true;}   // never overwrite data that cannot be read
+}
+function write(next){
+  try{
+    const old=localStorage.getItem(KEY);
+    localStorage.setItem(KEY,JSON.stringify(next));
+    if(old&&!broken){try{localStorage.setItem(PREV,old);}catch{}}
+  }catch{throw new Error('NOT saved: the phone storage is full or blocked. Take a backup now.');}
+  state=next;broken=false;
+}
+let note=null;
+function run(name,fields){
+  try{
+    if(broken)throw new Error('Saved data could not be read. Restore a backup first.');
+    readSaved();   // pick up changes made in another window
+    const next=structuredClone(state),msg=actions[name](next,fields);
+    write(next);note={c:'msg',t:msg};
+    navigator.storage?.persist?.();
+    return true;
+  }catch(err){note={c:'err',t:err.message};return false;}
+}
+const stored=k=>{try{return localStorage.getItem(k);}catch{return null;}};
+
+// ---------- files ----------
+function give(name,blob){
+  const file=new File([blob],name,{type:blob.type});
+  const download=()=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    return true;
+  };
+  // on iPhone the share sheet offers "Save to Files"
+  if(navigator.canShare?.({files:[file]}))
+    return navigator.share({files:[file]}).then(()=>true,err=>err.name==='AbortError'?false:download());
+  return Promise.resolve(download());
+}
+function backup(){
+  const text=broken?stored(KEY):JSON.stringify(state);
+  give(`inventory-backup-${today()}.json`,new Blob([text],{type:'application/json'})).then(done=>{
+    if(!done)return;
+    try{localStorage.setItem(BACKED,today());}catch{}
+    render();
+  });
+}
+function restore(file){
+  file.text().then(text=>{
+    const next=check(JSON.parse(text));
+    if(!confirm(`Replace what is on this phone with the backup (${next.products.length} products, ${next.moves.length} entries)?`))return;
+    write(next);note={c:'msg',t:'Backup restored.'};render();
+  }).catch(err=>{note={c:'err',t:err instanceof SyntaxError?'This is not a valid inventory backup.':err.message};render();});
+}
+
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+function zip(files){
+  const enc=new TextEncoder(),parts=[],central=[];let offset=0;
+  const crc=b=>{let c=0xffffffff;for(const x of b)c=CRC[(c^x)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
+  const bytes=list=>{const out=[];for(const [v,n] of list)for(let i=0;i<n;i++)out.push((v>>>(8*i))&255);return new Uint8Array(out);};
+  for(const [name,text] of files){
+    const n=enc.encode(name),d=enc.encode(text),common=[[20,2],[0,2],[0,2],[0,2],[33,2],[crc(d),4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    parts.push(bytes([[0x04034b50,4],...common]),n,d);
+    central.push(bytes([[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[offset,4]]),n);
+    offset+=30+n.length+d.length;
+  }
+  const size=central.reduce((t,x)=>t+x.length,0);
+  return new Blob([...parts,...central,bytes([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[offset,4],[0,2]])],
+    {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlsx(sheets){
+  const col=i=>String.fromCharCode(65+i);
+  const cell=(ref,v,style)=>typeof v==='number'?`<c r="${ref}" s="${style}"><v>${v}</v></c>`
+    :`<c r="${ref}" s="${style}" t="inlineStr"><is><t>${e(String(v).replace(/[\x00-\x1f]/g,''))}</t></is></c>`;
+  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const pkg='http://schemas.openxmlformats.org/package/2006',main='application/vnd.openxmlformats-officedocument.spreadsheetml';
+  const each=f=>sheets.map((s,i)=>f(s,i+1)).join('');
+  return zip([
+    ['[Content_Types].xml',`<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${main}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${main}.styles+xml"/>${each((s,i)=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="${main}.worksheet+xml"/>`)}</Types>`],
+    ['_rels/.rels',`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets>${each(([n],i)=>`<sheet name="${n}" sheetId="${i}" r:id="rId${i}"/>`)}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`<Relationships xmlns="${pkg}/relationships">${each((s,i)=>`<Relationship Id="rId${i}" Type="${rel}/worksheet" Target="worksheets/sheet${i}.xml"/>`)}<Relationship Id="rId${sheets.length+1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',`<styleSheet xmlns="${ns}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="3" applyNumberFormat="1"/></cellXfs></styleSheet>`],
+    ...sheets.map(([,rows],i)=>[`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${ns}"><cols><col min="1" max="10" width="18" customWidth="1"/></cols><sheetData>${rows.map((row,r)=>`<row r="${r+1}">${row.map((v,c)=>cell(col(c)+(r+1),v,r===0?1:typeof v==='number'?2:0)).join('')}</row>`).join('')}</sheetData></worksheet>`])
+  ]);
+}
+function report(){
+  const {products,history}=load(state);
+  const stock=[['Sl no','Brand','Category','Model','Bought qty','Total purchase','Sold qty','Stock left','Stock value','Profit'],
+    ...products.map((p,i)=>[i+1,p.brand,p.type,p.name,p.bought,p.total,p.sold,p.left,p.stockValue,p.profit])];
+  const monthly=[['Month','In qty','In amount','Out qty','Out amount','Profit'],
+    ...Object.entries(months(history)).sort().reverse().map(([k,r])=>[k,r.inQty,round(r.inAmt),r.outQty,round(r.outAmt),round(r.profit)])];
+  const buys=[['Date','Category','Model','Qty','Dealer price','Amount']],sales=[['Date','Category','Model','Qty','Selling price','Amount','Profit']];
+  [...history].reverse().forEach(m=>{
+    const row=[m.day,m.type,m.name,m.qty,m.price,m.amount];
+    if(m.kind==='buy')buys.push(row);else sales.push([...row,m.profit]);
+  });
+  give(`inventory_${today()}.xlsx`,xlsx([['Stock',stock],['Monthly',monthly],['Purchases',buys],['Sales',sales]]));
+}
+
+// ---------- screens ----------
+const TABS=[['stock','Stock','<path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10"/>'],
+  ['buy','Purchase','<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
+  ['sell','Sale','<path d="M5 8h14l-1 12H6z M9 8a3 3 0 016 0"/>'],
+  ['month','Monthly','<path d="M4 20h16 M7 16v-5 M12 16V5 M17 16v-8"/>']];
+let tab='stock',filters={b:'',t:''},month='';
+const cards=(items,hero)=>`<div class="cards"><div class="card hero"><span>${hero[0]}</span><b>${hero[1]}</b></div>${items.map(([k,v])=>`<div class="card"><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+const hue=t=>[...t.toLowerCase()].reduce((s,c,i)=>s+c.codePointAt(0)*(i+7),0)*47%360;
+const submit=(form,handler)=>form.addEventListener('submit',ev=>{ev.preventDefault();handler(Object.fromEntries(new FormData(form)));});
+const done=ok=>{render();if(!ok)$('#main').scrollIntoView();else scrollTo(0,0);};
+
+function picker(products,sheet){
+  const box=(label,id)=>`<div class="ac"><label>${label}<input id="${id}" type="search" placeholder="All" autocomplete="off"></label></div>`;
+  const tiles=products.map(p=>`<button type="button" class="tile ${!p.left?'none':p.left<=p.low?'low':''}" data-id="${p.id}">
+    <span class="icon" style="background:hsl(${hue(p.brand)},55%,42%)">${e([...p.brand][0].toUpperCase())}</span>
+    <b>${e(p.name)}</b><span class="sub">${e(p.type)}</span><span class="badge">${p.left?p.left+' in stock':'Out of stock'}</span></button>`).join('');
+  return `<div class="filters">${box('Brand','fb')}${box('Category','ft')}</div><input id="q" type="search" placeholder="Search model number" autocomplete="off">
+    <p id="count"></p><div class="grid">${tiles}</div><p id="empty" hidden>No matching model.</p>
+    <dialog id="sheet">${sheet}<button type="button" class="close">Close</button></dialog>`;
+}
+function wirePicker(products,fill){
+  const q=$('#q'),brandBox=$('#fb'),typeBox=$('#ft'),sheet=$('#sheet');
+  const tiles=[...document.querySelectorAll('.tile')],by=new Map(products.map(p=>[String(p.id),p]));
+  brandBox.value=filters.b;typeBox.value=filters.t;
+  const fits=(value,typed,all)=>!typed.trim()||(all.some(n=>same(n,typed))?same(value,typed):starts(value,typed));
+  const brands=products.map(p=>p.brand),types=products.map(p=>p.type);
+  function filter(){
+    filters={b:brandBox.value,t:typeBox.value};
+    const words=q.value.toLowerCase().split(/\s+/).filter(Boolean);let n=0;
+    tiles.forEach(t=>{
+      const p=by.get(t.dataset.id),text=(p.name+' '+p.type).toLowerCase();
+      const show=fits(p.brand,brandBox.value,brands)&&fits(p.type,typeBox.value,types)&&words.every(w=>text.includes(w));
+      t.hidden=!show;t.classList.remove('go');
+      if(show){t.style.animationDelay=Math.min(n++,20)*30+'ms';}
+    });
+    void document.body.offsetWidth;
+    tiles.forEach(t=>{if(!t.hidden)t.classList.add('go');});
+    $('#count').textContent=n+(n===1?' model':' models');
+    $('#empty').hidden=n>0;
+  }
+  suggest(brandBox,()=>brands,()=>{typeBox.value='';q.value='';brandBox.blur();filter();});
+  suggest(typeBox,()=>products.filter(p=>fits(p.brand,brandBox.value,brands)).map(p=>p.type),()=>{typeBox.blur();filter();});
+  brandBox.oninput=typeBox.oninput=q.oninput=filter;
+  tiles.forEach(t=>t.onclick=()=>{fill(by.get(t.dataset.id),sheet);sheet.showModal();});
+  sheet.lastElementChild.onclick=()=>sheet.close();   // the Close button
+  sheet.onclick=ev=>{if(ev.target===sheet)sheet.close();};
+  filter();
+}
+const dealer=p=>p.prices.map(([price,qty])=>`${money(price)} × ${qty}`).join(', ');
+// run an action from inside the sliding panel; on an error the panel closes and the reason shows on top
+const fromSheet=(name,fields)=>{$('#sheet').close();done(run(name,fields));};
+
+const screens={
+  stock({products}){
+    const listed=products.filter(p=>!p.hidden),sum=f=>round(products.reduce((t,p)=>t+f(p),0));
+    const low=listed.filter(p=>p.left<=p.low);
+    const ordered=[...low].sort((a,b)=>a.left-b.left).concat(listed.filter(p=>p.left>p.low));
+    const data=`<div class="box stack"><h2>Your data</h2><p class="hint">Stock and sales are saved only on this phone. Last backup: ${e(stored(BACKED)||'never')}.</p>
+      <button type="button" id="backup">Back up now</button><label class="close" style="display:block;text-align:center;padding:14px;border-radius:12px;cursor:pointer">Restore from a backup<input id="restore" type="file" accept=".json,application/json" hidden></label></div>`;
+    if(!products.length)return {html:'<div class="box"><h2>No stock yet</h2><p class="hint">Tap Purchase to add your first item, or restore a backup.</p></div>'+data,wire:wireData};
+    const sheet=`<h2 data-fill="name"></h2><p data-fill="type"></p><dl id="facts"></dl>
+      <details><summary>Edit brand, category, model or alert</summary><form class="f" id="edit"><input type="hidden" name="pid">
+      <label>Brand<input name="brand" required autocomplete="off"></label><label>Category<input name="type" autocomplete="off"></label>
+      <label>Model number<input name="model" required autocomplete="off"></label><label>Low stock alert at<input name="low" type="number" inputmode="numeric" min="0" required></label>
+      <label class="check"><input type="checkbox" name="all" value="1">Fix this brand or category on all other models too</label><button>Save changes</button></form></details>
+      <button type="button" class="close" id="hide">Sold out: remove from list</button><button type="button" class="close danger" id="remove">Added by mistake: delete</button>`;
+    const banner=low.length?`<div class="note warn">⚠ Low stock: ${e(low.slice(0,4).map(p=>p.name).join(', '))}${low.length>4?` and ${low.length-4} more`:''}</div>`:'';
+    const backed=stored(BACKED),stale=!backed||(Date.parse(today())-Date.parse(backed))/864e5>=7;
+    const remind=stale?'<div class="note warn">Your data has not been backed up in the last 7 days.<button type="button" id="remind">Back up now</button></div>':'';
+    return {html:remind+banner+cards([['Total purchase',money(sum(p=>p.total))],['Profit so far',money(sum(p=>p.profit))],['Pieces left',sum(p=>p.left)],['Low stock models',low.length]],['Stock value',money(sum(p=>p.stockValue))])+picker(ordered,sheet)+data,
+      wire(){
+        wireData();
+        if($('#remind'))$('#remind').onclick=backup;
+        let current;
+        wirePicker(ordered,(p,sheet)=>{
+          current=p;
+          sheet.querySelectorAll('[data-fill]').forEach(x=>x.textContent=p[x.dataset.fill]);
+          $('#facts').innerHTML=[['Dealer price',dealer(p)],['Quantity bought',p.bought],['Total',money(p.total)],['Sales',p.sold],['Stock left',p.left],['Selling price',p.last===null?'-':money(p.last)],['Profit',money(p.profit)]].map(([k,v])=>`<dt>${k}</dt><dd>${e(v)}</dd>`).join('');
+          const f=$('#edit').elements;
+          f.pid.value=p.id;f.brand.value=p.brand;f.type.value=p.type;f.model.value=p.model;f.low.value=p.low;f.all.checked=false;
+          $('details',sheet).open=false;$('#hide').hidden=p.left>0;
+        });
+        submit($('#edit'),f=>{if(confirm('Save these changes? If the same brand and model already exists, the two are combined.'))fromSheet('edit',f);});
+        $('#hide').onclick=()=>fromSheet('hide',{pid:current.id});
+        $('#remove').onclick=()=>{if(confirm('Delete this product with all its purchases and sales? Monthly profit will change.'))fromSheet('remove',{pid:current.id});};
+      }};
+  },
+  buy({products}){
+    const step=(label,name,hint)=>`<div class="step ac"><label>${label}<input name="${name}" placeholder="${hint}" autocomplete="off" required></label></div>`;
+    return {html:`<div class="box"><h2>Stock coming in</h2><form id="buy">${step('1. Brand','brand','Type P for Pioneer')}${step('2. Category','type','Type A for Audio System')}${step('3. Model number','model','6850')}
+      <div class="f"><label>Dealer price / piece<input name="price" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <label>Quantity<input name="qty" type="number" inputmode="numeric" min="1" required></label>
+      <label>Date<input name="day" type="date" value="${today()}" required></label><button>Save purchase</button></div></form></div>`,
+      wire(){
+        const form=$('#buy'),f=form.elements,next=n=>()=>f[n].focus();
+        suggest(f.brand,()=>products.map(p=>p.brand),()=>{f.model.value='';next('type')();});
+        suggest(f.type,()=>TYPES.concat(products.map(p=>p.type).filter(t=>t!==OTHER)),()=>{f.model.value='';next('model')();});
+        suggest(f.model,()=>products.filter(p=>same(p.brand,f.brand.value)&&(!f.type.value.trim()||same(p.type,f.type.value))).map(p=>p.model),next('price'));
+        submit(form,fields=>{if(run('buy',fields))done(true);else{showNote();scrollTo(0,0);}});   // keep what was typed on an error
+      }};
+  },
+  sell({products}){
+    const can=products.filter(p=>p.left);
+    if(!can.length)return {html:'<div class="box">No stock to sell. Add a purchase first.</div>'};
+    const sheet=`<h2 data-fill="name"></h2><p id="info"></p><form class="f" id="sale"><input type="hidden" name="pid">
+      <label>Quantity<input name="qty" type="number" inputmode="numeric" min="1" required></label>
+      <label>Selling price / piece<input name="price" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <label>Date<input name="day" type="date" required></label><button>Save sale</button></form>`;
+    return {html:picker(can,sheet),wire(){
+      wirePicker(can,(p,sheet)=>{
+        $('[data-fill=name]',sheet).textContent=p.name;
+        $('#info').textContent=`${p.type} · ${p.left} in stock · dealer price ${dealer(p)}`;
+        const f=$('#sale').elements;
+        f.pid.value=p.id;f.qty.value=1;f.qty.max=p.left;f.price.value=p.last??'';f.day.value=today();
+      });
+      submit($('#sale'),f=>fromSheet('sell',f));
+    }};
+  },
+  month({history}){
+    const data=months(history),now=today().slice(0,7);
+    const keys=[...new Set([...Object.keys(data),now])].sort().reverse();
+    if(!keys.includes(month))month=now;
+    const r=data[month]||{inQty:0,inAmt:0,outQty:0,outAmt:0,profit:0};
+    const label=k=>MONTHS[+k.slice(5)-1]+' '+k.slice(0,4);
+    const rows=history.filter(x=>x.day.startsWith(month)).map(x=>{
+      const coming=x.kind==='buy';
+      return `<div class="entry"><span class="tag ${coming?'in':''}">${coming?'IN':'OUT'}</span><div><b>${e(x.name)}</b><small>${e(x.type)}</small>
+        <small>${+x.day.slice(8)} ${MONTHS[+x.day.slice(5,7)-1].slice(0,3)} · ${x.qty} × ${money(x.price)} = ${money(x.amount)}${coming?'':' · profit '+money(x.profit)}</small></div>
+        <button type="button" class="x" data-id="${x.id}">Delete</button></div>`;}).join('');
+    return {html:`<div class="box"><select id="month" aria-label="Month">${keys.map(k=>`<option value="${k}"${k===month?' selected':''}>${label(k)}</option>`).join('')}</select></div>`
+      +cards([['Came in (pieces)',r.inQty],['Purchase amount',money(round(r.inAmt))],['Went out (pieces)',r.outQty],['Sales amount',money(round(r.outAmt))]],['Profit this month',money(round(r.profit))])
+      +`<div class="box"><h2>Entries</h2>${rows||'Nothing this month.'}</div>`,
+      wire(){
+        $('#month').onchange=ev=>{month=ev.target.value;render();};
+        document.querySelectorAll('.x').forEach(b=>b.onclick=()=>{if(confirm('Delete this entry?'))done(run('deleteEntry',{id:b.dataset.id}));});
+      }};
+  }
+};
+function wireData(){
+  $('#backup').onclick=backup;
+  $('#restore').onchange=ev=>{if(ev.target.files[0])restore(ev.target.files[0]);};
+}
+function showNote(){
+  $('#flash')?.remove();
+  if(!note)return;
+  const d=document.createElement('div');d.id='flash';d.className='note '+note.c;d.textContent=note.t;
+  $('#main').prepend(d);note=null;
+}
+function render(){
+  $('#title').textContent=TABS.find(t=>t[0]===tab)[1];
+  $('#nav').innerHTML=TABS.map(([id,label,icon])=>`<a href="#${id}" class="${id===tab?'on':''}"><svg viewBox="0 0 24 24">${icon}</svg>${label}</a>`).join('');
+  if(broken){
+    $('#main').innerHTML='<div class="note err">The saved data could not be read. Nothing has been erased. Save a copy, then restore your latest backup.</div><div class="box stack"><button type="button" id="backup">Save a copy</button><label>Restore from a backup<input id="restore" type="file" accept=".json,application/json"></label></div>';
+    wireData();showNote();return;
+  }
+  const screen=screens[tab](load(state));
+  $('#main').innerHTML=screen.html;
+  screen.wire?.();
+  showNote();
+}
+function route(){
+  const next=location.hash.slice(1);
+  tab=TABS.some(t=>t[0]===next)?next:'stock';
+  render();scrollTo(0,0);
+}
+readSaved();
+$('#excel').onclick=()=>{if(!broken)report();};
+addEventListener('hashchange',route);
+addEventListener('storage',()=>{readSaved();render();});
+route();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
